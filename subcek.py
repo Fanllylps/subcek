@@ -40,39 +40,51 @@ def parse(source: str) -> tuple[list[Cue], list[Finding]]:
     cues: list[Cue] = []
     findings: list[Finding] = []
     lines = source.removeprefix("\ufeff").splitlines()
+
+    def numbered_header(i: int) -> bool:
+        return (
+            i + 1 < len(lines)
+            and INDEX.fullmatch(lines[i].strip()) is not None
+            and TIMING.fullmatch(lines[i + 1].strip()) is not None
+        )
+
     i = 0
     while i < len(lines):
         if not lines[i].strip():
             i += 1
             continue
-        if not INDEX.fullmatch(lines[i].strip()):
-            findings.append(Finding(i + 1, "INDEX", "Expected a numeric cue index."))
+        if numbered_header(i):
+            number = int(lines[i])
+            i += 1
+        elif TIMING.fullmatch(lines[i].strip()):
+            findings.append(Finding(i + 1, "INDEX", "Timing line without a cue index."))
+            number = len(cues) + 1
+        else:
+            if INDEX.fullmatch(lines[i].strip()):
+                findings.append(Finding(i + 2, "TIME", "Expected HH:MM:SS,mmm --> HH:MM:SS,mmm."))
+            else:
+                findings.append(Finding(i + 1, "INDEX", "Expected a numeric cue index."))
+            i += 1
+            # Recover a valid header even if the preceding block lost its separator.
             while i < len(lines) and lines[i].strip():
+                if numbered_header(i) or TIMING.fullmatch(lines[i].strip()):
+                    break
                 i += 1
             continue
-        number = int(lines[i])
-        i += 1
-        match = TIMING.fullmatch(lines[i].strip()) if i < len(lines) else None
-        if not match:
-            findings.append(Finding(i + 1, "TIME", "Expected HH:MM:SS,mmm --> HH:MM:SS,mmm."))
-            while i < len(lines) and lines[i].strip():
-                i += 1
-            continue
-        start, end = map(milliseconds, match.groups())
+
+        timing = TIMING.fullmatch(lines[i].strip())
+        assert timing is not None
+        start, end = map(milliseconds, timing.groups())
         i += 1
         first = i
         while i < len(lines) and lines[i].strip():
-            if (
-                i + 1 < len(lines)
-                and INDEX.fullmatch(lines[i].strip())
-                and TIMING.fullmatch(lines[i + 1].strip())
-            ):
+            if numbered_header(i):
                 findings.append(Finding(i + 1, "GAP", "Insert a blank line before this cue."))
                 break
             if TIMING.fullmatch(lines[i].strip()):
-                findings.append(Finding(i + 1, "INDEX", "Timing line without a cue index."))
+                break
             i += 1
-        text = tuple(TAG.sub("", s).strip() for s in lines[first:i])
+        text = tuple(TAG.sub("", line).strip() for line in lines[first:i])
         cues.append(Cue(number, first, start, end, text))
     if not cues and not findings:
         findings.append(Finding(1, "EMPTY", "File contains no subtitles."))
