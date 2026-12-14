@@ -1,5 +1,58 @@
 # subcek
 
-Check SubRip (.srt) subtitles locally before publishing a video.
+Catch overlapping subtitles and rushed lines before you export a video. One Python file, no dependencies. Your subtitles stay on your computer.
 
-[Bandung](examples/bandung.srt) is an original test case with a 200 ms overlap and a rushed final line. Compare it with the [retimed version](examples/ready.srt).
+[Petunjuk Bahasa Indonesia](README.id.md) · [Example with issues](examples/bandung.srt) · [Retimed example](examples/ready.srt)
+
+## Try it
+
+Use Python 3.11 or newer. On Windows, replace `python` with `py` if needed.
+
+```sh
+git clone https://github.com/Fanllylps/subcek.git
+cd subcek
+python subcek.py examples/bandung.srt
+```
+
+```text
+examples/bandung.srt:6  OVERLAP  200 ms with cue 1 (line 2).
+examples/bandung.srt:11  SPEED  36.0 chars/s (limit 20).
+3 cues checked, 2 findings
+```
+
+Cue 2 starts before cue 1 ends. The final sentence has 36 characters and just one second on screen. In the [retimed file](examples/ready.srt), cue 2 starts at 2 seconds and the last sentence gets 2.4 seconds.
+
+```sh
+python subcek.py examples/ready.srt
+# 3 cues checked, 0 findings
+```
+
+## Check your own captions
+
+```sh
+python subcek.py "my video.srt" --max-cps 17 --max-width 36
+python subcek.py "my video.srt" --json
+```
+
+The defaults are 20 characters per second and 42 characters per line. Adjust both for your audience. The checker reports issues without rewriting files. It reads no video or audio.
+
+| Code | What to check |
+| --- | --- |
+| `OVERLAP` | Two cues share time. Adjacent cues may meet at the same millisecond. |
+| `SPEED`, `WIDTH` | Reading speed or line length exceeds your limit. |
+| `ORDER`, `DURATION` | Start times go backwards, or a cue has no positive duration. |
+| `EMPTY`, `INDEX`, `TIME`, `GAP`, `TEXT` | Empty input, missing number, invalid timing, missing separator or empty cue. |
+
+Use UTF-8 SubRip with numeric indices, comma milliseconds and a blank line between cues. An initial BOM and Windows line endings are fine. Extra timestamp positioning fields are outside this format. After an invalid index or timestamp the parser resumes at the next blank line.
+
+The checker counts Unicode code points, ignores basic formatting tags (`b`, `i`, `u`, `s`, `font`) and joins lines with a space for reading speed. It does not measure pixel width. An overlap points to one earlier cue with the furthest end time. Simultaneous speakers can overlap intentionally.
+
+## Use in a script
+
+Exit code **0** means no findings, **1** means review the report, and **2** means a usage or input error. With `--json`, standard output contains a cue count and findings with line numbers, codes and messages. It omits filenames and caption text. Error messages go to standard error and may include the path.
+
+```json
+{"cues": 3, "findings": []}
+```
+
+[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
