@@ -1,8 +1,9 @@
-"""Check SubRip timing and readability without modifying the input."""
+"""Check SubRip and WebVTT timing and readability without modifying the input."""
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -36,7 +37,66 @@ def milliseconds(clock: str) -> int:
     return ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms
 
 
+VTT_CLOCK = r"(?:[0-9]{2,9}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}"
+VTT_TIMING = re.compile(rf"({VTT_CLOCK})[ \t]+-->[ \t]+({VTT_CLOCK})(?:[ \t]+.*)?")
+VTT_TAG = re.compile(rf"<(?:{VTT_CLOCK}|/?(?:b|i|u|c|v|lang|ruby|rt)(?:[. \t][^<>]*)?)>")
+
+
+def vtt_ms(clock: str) -> int:
+    if clock.count(":") == 1:
+        clock = "00:" + clock
+    return milliseconds(clock.replace(".", ","))
+
+
+def parse_vtt(source: str) -> tuple[list[Cue], list[Finding]]:
+    """Read caption cues, ignoring presentation settings and metadata blocks."""
+    cues: list[Cue] = []
+    findings: list[Finding] = []
+    lines = source.removeprefix("\ufeff").splitlines()
+    i = 1
+    while i < len(lines) and lines[i].strip():
+        if "-->" in lines[i]:
+            findings.append(Finding(i + 1, "GAP", "Insert a blank line after the WebVTT header."))
+            break
+        i += 1
+
+    while i < len(lines):
+        line = lines[i].strip()
+        if not line:
+            i += 1
+            continue
+        if re.match(r"NOTE(?:[ \t]|$)", line) or line in {"STYLE", "REGION"}:
+            while i < len(lines) and lines[i].strip():
+                i += 1
+            continue
+        if "-->" not in line and i + 1 < len(lines) and lines[i + 1].strip():
+            i += 1  # Optional identifier. Keep the report independent of its contents.
+        match = VTT_TIMING.fullmatch(lines[i].strip())
+        if not match:
+            findings.append(
+                Finding(i + 1, "TIME", "Expected WebVTT timing with dot milliseconds.")
+            )
+            while i < len(lines) and lines[i].strip():
+                i += 1
+            continue
+        start, end = map(vtt_ms, match.groups())
+        i += 1
+        first = i
+        while i < len(lines) and lines[i].strip():
+            if "-->" in lines[i]:
+                findings.append(Finding(i + 1, "GAP", "Insert a blank line before this cue."))
+                break
+            i += 1
+        text = tuple(html.unescape(VTT_TAG.sub("", s)).strip() for s in lines[first:i])
+        cues.append(Cue(len(cues) + 1, first, start, end, text))
+    if not cues and not findings:
+        findings.append(Finding(1, "EMPTY", "File contains no subtitles."))
+    return cues, findings
+
+
 def parse(source: str) -> tuple[list[Cue], list[Finding]]:
+    if re.match(r"\ufeff?WEBVTT(?:[ \t\r\n]|$)", source):
+        return parse_vtt(source)
     cues: list[Cue] = []
     findings: list[Finding] = []
     lines = source.removeprefix("\ufeff").splitlines()
@@ -174,7 +234,7 @@ def positive(value: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path, help="UTF-8 .srt file")
+    parser.add_argument("file", type=Path, help="UTF-8 .srt or .vtt file")
     parser.add_argument("--max-cps", type=positive, default=20, help="characters per second (20)")
     parser.add_argument("--max-width", type=positive, default=42, help="characters per line (42)")
     parser.add_argument("--json", action="store_true", help="print a machine-readable report")

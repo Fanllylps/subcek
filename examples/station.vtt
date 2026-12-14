@@ -1,0 +1,19 @@
+WEBVTT - Stasiun Bandung
+
+NOTE take 2
+Check this cut.
+
+STYLE
+::cue(.rain) { color: cyan; }
+
+REGION
+id:main
+width:50%
+
+platform
+00:01.250 --> 00:03.000 align:start line:90%
+<v Ani><c.rain>Hujan &amp; kabut.</c></v>
+<00:02.000><i>Lagi.</i>
+
+00:00:03.000 --> 00:00:04.500
+<lang id>Sudah reda.</lang>
