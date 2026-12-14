@@ -29,6 +29,8 @@ Tanpa kedua opsi itu, batas awalnya 20 karakter per detik dan 42 karakter per ba
 
 Simpan file sebagai UTF-8. Tulis waktu seperti `00:00:01,800 --> 00:00:04,000`. Beri nomor di atas setiap rentang waktu dan sisipkan satu baris kosong antarblok.
 
+Kalau nomor hilang, `INDEX` tetap muncul. Selama baris waktunya terbaca, subcek juga memeriksa teks dan waktunya dengan nomor sementara sesuai urutan.
+
 ## Setelah video dipotong
 
 Misalnya, video kamu sekarang berdurasi 6,8 detik. Subtitle terakhir di file contoh berakhir pada detik ke-7. Coba periksa dengan perintah ini.

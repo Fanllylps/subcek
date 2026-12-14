@@ -44,7 +44,7 @@ The defaults are 20 characters per second and 42 characters per line. Adjust bot
 | `ORDER`, `DURATION` | Start times go backwards, or a cue has no positive duration. |
 | `EMPTY`, `INDEX`, `TIME`, `GAP`, `TEXT` | Empty input, missing number, invalid timing, missing separator or empty cue. |
 
-Use UTF-8 SubRip with numeric indices, comma milliseconds and a blank line between cues. An initial BOM and Windows line endings are fine. Extra timestamp positioning fields are outside this format. After an invalid index or timestamp the parser resumes at the next blank line.
+Use UTF-8 SubRip with numeric indices, comma milliseconds and a blank line between cues. An initial BOM and Windows line endings are fine. Extra timestamp positioning fields are outside this format. After a damaged block, checks resume at the next recognizable cue. A missing number still raises `INDEX`, but the checker uses the cue’s position as a temporary number so you can see timing problems in the same run.
 
 The checker counts Unicode code points, ignores basic formatting tags (`b`, `i`, `u`, `s`, `font`) and joins lines with a space for reading speed. It does not measure pixel width. An overlap points to one earlier cue with the furthest end time. Simultaneous speakers can overlap intentionally.
 
