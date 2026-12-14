@@ -1,0 +1,12 @@
+1
+00:00:00,000 --> 00:00:02,000
+Hujan reda di Bandung.
+
+2
+00:00:01,800 --> 00:00:04,000
+Dari balik jendela,
+bukit mulai terlihat.
+
+3
+00:00:04,100 --> 00:00:05,100
+Sebentar lagi kereta kita berangkat.
