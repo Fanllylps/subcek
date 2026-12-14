@@ -47,7 +47,7 @@ python subcek.py examples/ready.srt --duration 00:00:06,800
 
 Hasil `CLIPPED` di baris 11 berarti 200 milidetik terakhir terpotong. Kalau subtitle baru mulai tepat saat video selesai atau sesudahnya, hasilnya `OUTSIDE`. Subtitle yang selesai tepat di akhir video tetap lolos.
 
-Kamu juga bisa menulis `--duration 6.8` atau `--duration 6,8`. Masukkan durasi hasil ekspor, minimal 1 milidetik dan maksimal enam angka desimal. Alat ini hanya membaca SRT. Kecepatan baca tetap dihitung dari waktu asli di subtitle.
+Kamu juga bisa menulis `--duration 6.8` atau `--duration 6,8`. Masukkan durasi hasil ekspor, minimal 1 milidetik dan maksimal enam angka desimal. File video tidak diperlukan. Kecepatan baca tetap dihitung dari waktu asli di subtitle.
 
 ## Cek hasil ekspor WebVTT
 
@@ -64,6 +64,14 @@ python subcek.py examples/ready.srt examples/bandung.srt --json
 Batas yang kamu pilih berlaku untuk semua file. Daftar `files` di laporan JSON mengikuti urutan perintah. Nomor `input` dimulai dari 1, jadi kamu bisa mencocokkan hasilnya tanpa menampilkan nama file.
 
 Kalau satu file gagal dibaca, kolom `error` berisi `read` atau `encoding`. Folder juga dihitung sebagai kesalahan. File lain tetap diperiksa dan kode keluar menjadi 2.
+
+## Baca dari editor atau terminal
+
+Pakai tanda minus untuk membaca dari input standar. Contoh di shell Linux atau macOS berikut mengirim isi file ke subcek.
+
+    python subcek.py - --json < examples/ready.srt
+
+Input standar boleh dipakai sekali bersama file lain. Keduanya mendukung UTF-8 dan UTF-16 dengan penanda urutan byte (BOM). Kalau editor lama memakai encoding lokal, simpan salinan SRT dalam UTF-8 dulu.
 
 ## Laporan
 

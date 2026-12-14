@@ -92,6 +92,14 @@ python subcek.py examples/ready.srt examples/bandung.srt --json
 
 With multiple files, `--json` returns a `files` array. Each entry has an `input` number starting at 1, so you can match results to files without including paths in the report. Unreadable files get `"error": "read"` or `"error": "encoding"`. The remaining files are still checked. Any input error gives exit code 2, even if another file has findings.
 
+## Read from an editor or pipe
+
+Use a single dash for standard input. For example, in a POSIX shell you can redirect a file into the checker.
+
+    python subcek.py - --json < examples/ready.srt
+
+You can mix one stream with other files. Both accept UTF-8 and UTF-16 with a byte order mark (BOM). For older SRT exports in a local code page, save a UTF-8 copy first.
+
 ## Use in a script
 
 Exit code **0** means no findings, **1** means review the report, and **2** means a usage or input error. With `--json`, standard output contains a cue count and findings with line numbers, codes and messages. It omits filenames and caption text. Error messages go to standard error and may include the path.
