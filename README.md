@@ -116,6 +116,16 @@ If a cue was split or merged, `COUNT` reports the different totals and skips the
 
 These example limits flag cues shown for less than 800 ms (SHORT), pauses under 80 ms (PAUSE) and cues with more than two lines (LINES). The first two cues in the example touch, so the second gets a PAUSE finding. Overlaps still get OVERLAP alone for the gap check. Each option is independent and off by default.
 
+## Find the fastest cue
+
+    $ python subcek.py examples/ready.srt --stats
+    3 cues checked, 0 findings
+    Coverage 6900 ms, peak 16.4 chars/s at line 6, longest line 36 chars
+
+The busiest cue starts on timing line 6. Coverage counts time with at least one active cue, so simultaneous speakers share the same milliseconds. Stats use the full subtitle timeline even when you pass `--duration`. Cues with invalid durations are skipped.
+
+With `--json --stats`, each readable input gets a `stats` object with `coverage_ms`, `peak_cps`, `peak_line` and `longest_line_chars`. If there are no positive durations, the two peak fields are null.
+
 ## Use in a script
 
 Exit code **0** means no findings, **1** means review the report, and **2** means a usage or input error. With `--json`, standard output contains a cue count and findings with line numbers, codes and messages. It omits filenames and caption text. Error messages go to standard error and may include the path.
