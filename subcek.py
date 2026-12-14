@@ -233,6 +233,37 @@ def positive(value: str) -> int:
     return number
 
 
+def load_reference(path: Path) -> list[Cue]:
+    cues, errors = parse(read_source(path))
+    if errors:
+        error = errors[0]
+        raise ValueError(f"line {error.line}: {error.message}")
+    for i, cue in enumerate(cues):
+        if cue.end <= cue.start:
+            raise ValueError(f"line {cue.line}: end must be later than start")
+        if i and cue.start < cues[i - 1].start:
+            raise ValueError(f"line {cue.line}: cues are out of order")
+    return cues
+
+
+def compare_timing(cues: list[Cue], reference: list[Cue], tolerance_ms: int = 0) -> list[Finding]:
+    # A missing cue shifts every subsequent pair. Resolve that before comparing times.
+    if len(cues) != len(reference):
+        return [
+            Finding(
+                1, "COUNT", f"Cue count differs ({len(cues)} here, {len(reference)} in reference)."
+            )
+        ]
+    findings = []
+    for cue, original in zip(cues, reference):
+        start = cue.start - original.start
+        end = cue.end - original.end
+        if max(abs(start), abs(end)) > tolerance_ms:
+            message = f"Reference line {original.line}. Start {start:+d} ms, end {end:+d} ms."
+            findings.append(Finding(cue.line, "SYNC", message))
+    return findings
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -247,7 +278,28 @@ def main(argv: list[str] | None = None) -> int:
         metavar="TIME",
         help="video length in seconds (6.8) or HH:MM:SS,mmm (00:00:06,800)",
     )
+    parser.add_argument(
+        "--reference", type=Path, metavar="SOURCE", help="compare cue timings by position"
+    )
+    parser.add_argument(
+        "--tolerance-ms",
+        type=int,
+        metavar="N",
+        help="allow up to N ms per boundary with --reference (0)",
+    )
     options = parser.parse_intermixed_args(argv)
+    if options.reference == Path("-"):
+        parser.error("--reference requires a file")
+    if options.tolerance_ms is not None:
+        if options.reference is None:
+            parser.error("--tolerance-ms requires --reference")
+        if options.tolerance_ms < 0:
+            parser.error("--tolerance-ms must be nonnegative")
+    try:
+        reference = load_reference(options.reference) if options.reference else None
+    except (OSError, ValueError) as exc:
+        print(f"subcek: reference: {exc}", file=sys.stderr)
+        return 2
     if options.files.count(Path("-")) > 1:
         parser.error("stdin (-) can only be used once")
     batch = len(options.files) > 1
@@ -255,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     status = 0
     for index, path in enumerate(options.files, 1):
         try:
-            cues, findings = check_file(path, options)
+            cues, findings = check_file(path, options, reference)
         except (OSError, UnicodeError) as exc:
             status = 2
             if options.json and batch:
@@ -300,9 +352,13 @@ def read_source(path: Path) -> str:
     return text
 
 
-def check_file(path: Path, options: argparse.Namespace) -> tuple[list[Cue], list[Finding]]:
+def check_file(
+    path: Path, options: argparse.Namespace, reference: list[Cue] | None
+) -> tuple[list[Cue], list[Finding]]:
     source = read_source(path)
     cues, findings = parse(source)
+    if reference is not None and not findings:
+        findings.extend(compare_timing(cues, reference, options.tolerance_ms or 0))
     findings.extend(
         inspect(cues, options.max_cps, options.max_width, duration_us=options.duration)
     )

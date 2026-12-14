@@ -73,6 +73,16 @@ Pakai tanda minus untuk membaca dari input standar. Contoh di shell Linux atau m
 
 Input standar boleh dipakai sekali bersama file lain. Keduanya mendukung UTF-8 dan UTF-16 dengan penanda urutan byte (BOM). Kalau editor lama memakai encoding lokal, simpan salinan SRT dalam UTF-8 dulu.
 
+## Cek waktu subtitle terjemahan
+
+```sh
+python subcek.py terjemahan.srt --reference asli.srt --tolerance-ms 40
+```
+
+Urutan blok menentukan pasangan subtitle. Nomor dan teks boleh berbeda. Tanpa toleransi, waktu mulai dan selesai harus sama persis. Contoh ini mengizinkan selisih hingga 40 milidetik pada tiap batas. Jika muncul `SYNC` dengan `Start +80 ms, end -30 ms`, terjemahan mulai 80 milidetik lebih lambat dan selesai 30 milidetik lebih awal.
+
+Kalau jumlah blok berbeda, `COUNT` menampilkan kedua jumlah itu. Perbandingan waktu dilewati, tetapi pemeriksaan lain tetap berjalan pada terjemahan. Jika format waktu acuan rusak, kode keluarnya 2.
+
 ## Laporan
 
 Tambahkan `--json` untuk laporan tanpa isi subtitle atau nama file. Pesan kesalahan saat membuka file bisa menyertakan lokasinya. Kode keluar 0 berarti tidak ada temuan, 1 berarti ada yang perlu diperiksa, dan 2 berarti ada masalah pada perintah atau file.
