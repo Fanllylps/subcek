@@ -100,6 +100,16 @@ Use a single dash for standard input. For example, in a POSIX shell you can redi
 
 You can mix one stream with other files. Both accept UTF-8 and UTF-16 with a byte order mark (BOM). For older SRT exports in a local code page, save a UTF-8 copy first.
 
+## Check a translation against the original
+
+```sh
+python subcek.py translated.srt --reference original.srt --tolerance-ms 40
+```
+
+This pairs cues in file order and ignores differences in numbering and wording. By default, both times must match exactly. Here, either boundary can move by up to 40 ms. A `SYNC` finding such as `Start +80 ms, end -30 ms` means the translation starts 80 ms later and ends 30 ms earlier.
+
+If a cue was split or merged, `COUNT` reports the different totals and skips the timing comparison. Other checks still run on the translation. A malformed reference timeline exits with code 2.
+
 ## Use in a script
 
 Exit code **0** means no findings, **1** means review the report, and **2** means a usage or input error. With `--json`, standard output contains a cue count and findings with line numbers, codes and messages. It omits filenames and caption text. Error messages go to standard error and may include the path.
