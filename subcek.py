@@ -79,7 +79,28 @@ def parse(source: str) -> tuple[list[Cue], list[Finding]]:
     return cues, findings
 
 
-def inspect(cues: list[Cue], max_cps: int, max_width: int) -> list[Finding]:
+def video_duration(value: str) -> int:
+    """Convert seconds or an editor timecode to integer microseconds."""
+    match = re.fullmatch(
+        r"(?:(?P<h>[0-9]{2,9}):(?P<m>[0-5][0-9]):(?P<s>[0-5][0-9])|(?P<seconds>[0-9]{1,13}))"
+        r"(?:[.,](?P<fraction>[0-9]{1,6}))?",
+        value,
+    )
+    if not match:
+        raise argparse.ArgumentTypeError("use seconds or HH:MM:SS with up to 6 decimal places")
+    if match["seconds"]:
+        seconds = int(match["seconds"])
+    else:
+        seconds = int(match["h"]) * 3600 + int(match["m"]) * 60 + int(match["s"])
+    micros = seconds * 1_000_000 + int((match["fraction"] or "").ljust(6, "0"))
+    if micros < 1000:
+        raise argparse.ArgumentTypeError("duration must be at least 1 ms")
+    return micros
+
+
+def inspect(
+    cues: list[Cue], max_cps: int, max_width: int, *, duration_us: int | None = None
+) -> list[Finding]:
     findings = []
     for index, cue in enumerate(cues):
         if index and cue.start < cues[index - 1].start:
@@ -97,6 +118,14 @@ def inspect(cues: list[Cue], max_cps: int, max_width: int) -> list[Finding]:
         if duration <= 0:
             findings.append(Finding(cue.line, "DURATION", "End must be later than start."))
             continue
+        if duration_us is not None:
+            if cue.start * 1000 >= duration_us:
+                findings.append(Finding(cue.line, "OUTSIDE", "Starts at or beyond the video end."))
+            elif cue.end * 1000 > duration_us:
+                overrun = cue.end * 1000 - duration_us
+                whole, fraction = divmod(overrun, 1000)
+                ms = f"{whole}.{fraction:03d}".rstrip("0").rstrip(".")
+                findings.append(Finding(cue.line, "CLIPPED", f"Ends {ms} ms past the video."))
         count = len(" ".join(cue.text))
         if count * 1000 > max_cps * duration:
             findings.append(
@@ -137,6 +166,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-cps", type=positive, default=20, help="characters per second (20)")
     parser.add_argument("--max-width", type=positive, default=42, help="characters per line (42)")
     parser.add_argument("--json", action="store_true", help="print a machine-readable report")
+    parser.add_argument(
+        "--duration",
+        type=video_duration,
+        metavar="TIME",
+        help="video length in seconds (6.8) or HH:MM:SS,mmm (00:00:06,800)",
+    )
     options = parser.parse_args(argv)
     try:
         if not options.file.is_file():
@@ -146,14 +181,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"subcek: {exc}", file=sys.stderr)
         return 2
     cues, findings = parse(source)
-    findings.extend(inspect(cues, options.max_cps, options.max_width))
+    findings.extend(
+        inspect(cues, options.max_cps, options.max_width, duration_us=options.duration)
+    )
     findings.sort(key=lambda item: item.line)
     if options.json:
         print(json.dumps({"cues": len(cues), "findings": [asdict(item) for item in findings]}))
     else:
         for item in findings:
             print(f"{options.file}:{item.line}  {item.code}  {item.message}")
-        print(f"{len(cues)} cues checked, {len(findings)} findings")
+        cue_label = "cue" if len(cues) == 1 else "cues"
+        issue_label = "finding" if len(findings) == 1 else "findings"
+        print(f"{len(cues)} {cue_label} checked, {len(findings)} {issue_label}")
     return int(bool(findings))
 
 
