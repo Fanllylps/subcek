@@ -19,6 +19,12 @@ Di Windows, gunakan `py` kalau perintah `python` tidak dikenali.
 
 Di [contoh perbaikan](examples/ready.srt), waktu tayang kalimat terakhir diperpanjang jadi 2,4 detik. Jalankan `python subcek.py examples/ready.srt` untuk membandingkan hasilnya.
 
+## Jalankan dari folder mana pun
+
+Dari folder repo, aktifkan lingkungan virtual Python lalu jalankan `python -m pip install .`. Kalau memakai pipx, cukup jalankan `pipx install .`. Titik di akhir perintah berarti kode yang dipasang berasal dari folder ini.
+
+Coba `subcek --help`. Setelah terpasang, kamu bisa mengganti `python subcek.py` di semua contoh dengan `subcek`.
+
 ## Cek subtitle sendiri
 
 ```sh
