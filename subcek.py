@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import codecs
 import html
 import json
 import re
@@ -234,7 +235,9 @@ def positive(value: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", nargs="+", type=Path, metavar="file", help="SRT or WebVTT files")
+    parser.add_argument(
+        "files", nargs="+", type=Path, metavar="file", help="SRT or WebVTT files, or - for stdin"
+    )
     parser.add_argument("--max-cps", type=positive, default=20, help="characters per second (20)")
     parser.add_argument("--max-width", type=positive, default=42, help="characters per line (42)")
     parser.add_argument("--json", action="store_true", help="print a machine-readable report")
@@ -245,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
         help="video length in seconds (6.8) or HH:MM:SS,mmm (00:00:06,800)",
     )
     options = parser.parse_intermixed_args(argv)
+    if options.files.count(Path("-")) > 1:
+        parser.error("stdin (-) can only be used once")
     batch = len(options.files) > 1
     reports = []
     status = 0
@@ -278,10 +283,25 @@ def main(argv: list[str] | None = None) -> int:
     return status
 
 
-def check_file(path: Path, options: argparse.Namespace) -> tuple[list[Cue], list[Finding]]:
-    if not path.is_file():
+def read_source(path: Path) -> str:
+    if path == Path("-"):
+        data = sys.stdin.buffer.read()
+    elif path.is_file():
+        data = path.read_bytes()
+    else:
         raise OSError(f"Not a regular file: {path}")
-    source = path.read_text(encoding="utf-8-sig")
+
+    if data.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        raise UnicodeError("UTF-32 input is unsupported")
+    utf16 = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    text = data.decode("utf-16" if utf16 else "utf-8-sig")
+    if "\x00" in text:
+        raise UnicodeError("Unexpected NUL. Use UTF-8 or UTF-16 with a BOM.")
+    return text
+
+
+def check_file(path: Path, options: argparse.Namespace) -> tuple[list[Cue], list[Finding]]:
+    source = read_source(path)
     cues, findings = parse(source)
     findings.extend(
         inspect(cues, options.max_cps, options.max_width, duration_us=options.duration)
