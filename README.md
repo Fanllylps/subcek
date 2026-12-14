@@ -27,6 +27,17 @@ python subcek.py examples/ready.srt
 # 3 cues checked, 0 findings
 ```
 
+## Install the command
+
+To run the checker from any directory, install it from a local checkout in a virtual environment.
+
+```sh
+python -m pip install .
+subcek --help
+```
+
+If you use pipx, run `pipx install .` in the checkout instead. Both commands install the local code. You can also keep running `python subcek.py` without installing anything.
+
 ## Check your own captions
 
 ```sh

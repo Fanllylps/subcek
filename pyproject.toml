@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "subcek"
+version = "0.1.0"
+description = "Check subtitle timing and readability offline"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+subcek = "subcek:main"
+
+[project.urls]
+Repository = "https://github.com/Fanllylps/subcek"
+Issues = "https://github.com/Fanllylps/subcek/issues"
+
+[tool.setuptools]
+py-modules = ["subcek"]
