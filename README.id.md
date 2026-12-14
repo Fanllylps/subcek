@@ -83,6 +83,12 @@ Urutan blok menentukan pasangan subtitle. Nomor dan teks boleh berbeda. Tanpa to
 
 Kalau jumlah blok berbeda, `COUNT` menampilkan kedua jumlah itu. Perbandingan waktu dilewati, tetapi pemeriksaan lain tetap berjalan pada terjemahan. Jika format waktu acuan rusak, kode keluarnya 2.
 
+## Atur batas durasi, jeda, dan baris
+
+    python subcek.py examples/ready.srt --min-duration-ms 800 --min-gap-ms 80 --max-lines 2
+
+Perintah ini menandai subtitle yang tampil kurang dari 800 ms (SHORT), jeda di bawah 80 ms (PAUSE), dan blok berisi lebih dari dua baris (LINES). Blok kedua pada contoh mendapat PAUSE karena langsung muncul saat blok pertama berakhir. Jika dua blok bertumpuk, pemeriksaan jeda hanya melaporkan OVERLAP. Ketiga batas ini opsional dan bisa dipakai terpisah.
+
 ## Laporan
 
 Tambahkan `--json` untuk laporan tanpa isi subtitle atau nama file. Pesan kesalahan saat membuka file bisa menyertakan lokasinya. Kode keluar 0 berarti tidak ada temuan, 1 berarti ada yang perlu diperiksa, dan 2 berarti ada masalah pada perintah atau file.
