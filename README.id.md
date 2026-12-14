@@ -29,6 +29,20 @@ Tanpa kedua opsi itu, batas awalnya 20 karakter per detik dan 42 karakter per ba
 
 Simpan file sebagai UTF-8. Tulis waktu seperti `00:00:01,800 --> 00:00:04,000`. Beri nomor di atas setiap rentang waktu dan sisipkan satu baris kosong antarblok.
 
+## Setelah video dipotong
+
+Misalnya, video kamu sekarang berdurasi 6,8 detik. Subtitle terakhir di file contoh berakhir pada detik ke-7. Coba periksa dengan perintah ini.
+
+```sh
+python subcek.py examples/ready.srt --duration 00:00:06,800
+```
+
+Hasil `CLIPPED` di baris 11 berarti 200 milidetik terakhir terpotong. Kalau subtitle baru mulai tepat saat video selesai atau sesudahnya, hasilnya `OUTSIDE`. Subtitle yang selesai tepat di akhir video tetap lolos.
+
+Kamu juga bisa menulis `--duration 6.8` atau `--duration 6,8`. Masukkan durasi hasil ekspor, minimal 1 milidetik dan maksimal enam angka desimal. Alat ini hanya membaca SRT. Kecepatan baca tetap dihitung dari waktu asli di subtitle.
+
+## Laporan
+
 Tambahkan `--json` untuk laporan tanpa isi subtitle atau nama file. Pesan kesalahan saat membuka file bisa menyertakan lokasinya. Kode keluar 0 berarti tidak ada temuan, 1 berarti ada yang perlu diperiksa, dan 2 berarti ada masalah pada perintah atau file.
 
 [Daftar kode dan batas pemeriksaan](README.md#check-your-own-captions) · [Panduan kontribusi](CONTRIBUTING.md) · [Lisensi MIT](LICENSE)

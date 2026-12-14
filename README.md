@@ -38,6 +38,7 @@ The defaults are 20 characters per second and 42 characters per line. Adjust bot
 
 | Code | What to check |
 | --- | --- |
+| `CLIPPED`, `OUTSIDE` | With `--duration`, a cue runs past the end or starts when the video is already over. |
 | `OVERLAP` | Two cues share time. Adjacent cues may meet at the same millisecond. |
 | `SPEED`, `WIDTH` | Reading speed or line length exceeds your limit. |
 | `ORDER`, `DURATION` | Start times go backwards, or a cue has no positive duration. |
@@ -46,6 +47,23 @@ The defaults are 20 characters per second and 42 characters per line. Adjust bot
 Use UTF-8 SubRip with numeric indices, comma milliseconds and a blank line between cues. An initial BOM and Windows line endings are fine. Extra timestamp positioning fields are outside this format. After an invalid index or timestamp the parser resumes at the next blank line.
 
 The checker counts Unicode code points, ignores basic formatting tags (`b`, `i`, `u`, `s`, `font`) and joins lines with a space for reading speed. It does not measure pixel width. An overlap points to one earlier cue with the furthest end time. Simultaneous speakers can overlap intentionally.
+
+## Check the final cut
+
+After a trim, the captions may outlast the video. The sample ends at 7 seconds. Try it against a 6.8-second cut.
+
+```sh
+python subcek.py examples/ready.srt --duration 6.8
+```
+
+```text
+examples/ready.srt:11  CLIPPED  Ends 200 ms past the video.
+3 cues checked, 1 finding
+```
+
+Enter the exported duration in seconds or as a timecode like `00:00:06,800`. Both forms accept a decimal point or comma and up to six fractional digits. The minimum duration is 1 ms. A cue may end exactly at the cut. A cue that starts there has no time to appear and gets `OUTSIDE`.
+
+This check is optional. Reading speed still uses the original cue duration. No video file is needed.
 
 ## Use in a script
 
