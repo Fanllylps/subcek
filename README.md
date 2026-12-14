@@ -110,6 +110,12 @@ This pairs cues in file order and ignores differences in numbering and wording. 
 
 If a cue was split or merged, `COUNT` reports the different totals and skips the timing comparison. Other checks still run on the translation. A malformed reference timeline exits with code 2.
 
+## Apply caption limits
+
+    python subcek.py examples/ready.srt --min-duration-ms 800 --min-gap-ms 80 --max-lines 2
+
+These example limits flag cues shown for less than 800 ms (SHORT), pauses under 80 ms (PAUSE) and cues with more than two lines (LINES). The first two cues in the example touch, so the second gets a PAUSE finding. Overlaps still get OVERLAP alone for the gap check. Each option is independent and off by default.
+
 ## Use in a script
 
 Exit code **0** means no findings, **1** means review the report, and **2** means a usage or input error. With `--json`, standard output contains a cue count and findings with line numbers, codes and messages. It omits filenames and caption text. Error messages go to standard error and may include the path.

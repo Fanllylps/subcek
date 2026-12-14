@@ -172,7 +172,14 @@ def video_duration(value: str) -> int:
 
 
 def inspect(
-    cues: list[Cue], max_cps: int, max_width: int, *, duration_us: int | None = None
+    cues: list[Cue],
+    max_cps: int,
+    max_width: int,
+    *,
+    duration_us: int | None = None,
+    min_duration_ms: int = 0,
+    min_gap_ms: int = 0,
+    max_lines: int | None = None,
 ) -> list[Finding]:
     findings = []
     for index, cue in enumerate(cues):
@@ -180,6 +187,10 @@ def inspect(
             findings.append(Finding(cue.line, "ORDER", "Start time precedes the previous cue."))
         if not any(cue.text):
             findings.append(Finding(cue.line, "TEXT", "Cue has no visible text."))
+        if max_lines is not None and len(cue.text) > max_lines:
+            findings.append(
+                Finding(cue.line, "LINES", f"{len(cue.text)} lines (limit {max_lines}).")
+            )
         for offset, line in enumerate(cue.text, 1):
             if len(line) > max_width:
                 findings.append(
@@ -191,6 +202,12 @@ def inspect(
         if duration <= 0:
             findings.append(Finding(cue.line, "DURATION", "End must be later than start."))
             continue
+        if duration < min_duration_ms:
+            findings.append(
+                Finding(
+                    cue.line, "SHORT", f"Shown for {duration} ms (minimum {min_duration_ms} ms)."
+                )
+            )
         if duration_us is not None:
             if cue.start * 1000 >= duration_us:
                 findings.append(Finding(cue.line, "OUTSIDE", "Starts at or beyond the video end."))
@@ -220,6 +237,11 @@ def inspect(
                     "OVERLAP",
                     f"{overlap} ms with cue {active.number} (line {active.line}).",
                 )
+            )
+        elif active and cue.start - active.end < min_gap_ms:
+            gap = cue.start - active.end
+            findings.append(
+                Finding(cue.line, "PAUSE", f"Gap of {gap} ms (minimum {min_gap_ms} ms).")
             )
         if not active or cue.end > active.end:
             active = cue
@@ -271,6 +293,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--max-cps", type=positive, default=20, help="characters per second (20)")
     parser.add_argument("--max-width", type=positive, default=42, help="characters per line (42)")
+    parser.add_argument("--max-lines", type=positive, metavar="N", help="maximum lines per cue")
+    parser.add_argument(
+        "--min-duration-ms",
+        type=positive,
+        metavar="N",
+        default=0,
+        help="minimum time on screen in ms",
+    )
+    parser.add_argument(
+        "--min-gap-ms",
+        type=positive,
+        metavar="N",
+        default=0,
+        help="minimum gap between cues in ms",
+    )
     parser.add_argument("--json", action="store_true", help="print a machine-readable report")
     parser.add_argument(
         "--duration",
@@ -360,7 +397,15 @@ def check_file(
     if reference is not None and not findings:
         findings.extend(compare_timing(cues, reference, options.tolerance_ms or 0))
     findings.extend(
-        inspect(cues, options.max_cps, options.max_width, duration_us=options.duration)
+        inspect(
+            cues,
+            options.max_cps,
+            options.max_width,
+            duration_us=options.duration,
+            min_duration_ms=options.min_duration_ms,
+            min_gap_ms=options.min_gap_ms,
+            max_lines=options.max_lines,
+        )
     )
     findings.sort(key=lambda item: item.line)
     return cues, findings
