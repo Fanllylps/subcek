@@ -89,6 +89,16 @@ Kalau jumlah blok berbeda, `COUNT` menampilkan kedua jumlah itu. Perbandingan wa
 
 Perintah ini menandai subtitle yang tampil kurang dari 800 ms (SHORT), jeda di bawah 80 ms (PAUSE), dan blok berisi lebih dari dua baris (LINES). Blok kedua pada contoh mendapat PAUSE karena langsung muncul saat blok pertama berakhir. Jika dua blok bertumpuk, pemeriksaan jeda hanya melaporkan OVERLAP. Ketiga batas ini opsional dan bisa dipakai terpisah.
 
+## Cari subtitle yang paling cepat dibaca
+
+    $ python subcek.py examples/ready.srt --stats
+    3 cues checked, 0 findings
+    Coverage 6900 ms, peak 16.4 chars/s at line 6, longest line 36 chars
+
+Bagian yang butuh kecepatan baca tertinggi dimulai di baris waktu ke-6. Total durasi tampilnya subtitle 6,9 detik. Waktu saat dua subtitle bertumpuk dihitung sekali. Statistik memakai seluruh rentang waktu subtitle meski kamu menyertakan `--duration`. Blok dengan durasi nol atau negatif dilewati.
+
+Dengan `--json --stats`, tiap file yang terbaca punya objek `stats` berisi `coverage_ms`, `peak_cps`, `peak_line` dan `longest_line_chars`. Dua nilai `peak` berisi null jika tidak ada durasi positif.
+
 ## Laporan
 
 Tambahkan `--json` untuk laporan tanpa isi subtitle atau nama file. Pesan kesalahan saat membuka file bisa menyertakan lokasinya. Kode keluar 0 berarti tidak ada temuan, 1 berarti ada yang perlu diperiksa, dan 2 berarti ada masalah pada perintah atau file.

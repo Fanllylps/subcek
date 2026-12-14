@@ -248,6 +248,39 @@ def inspect(
     return findings
 
 
+@dataclass(frozen=True)
+class TrackStats:
+    coverage_ms: int
+    peak_cps: float | None
+    peak_line: int | None
+    longest_line_chars: int
+
+    def summary(self) -> str:
+        peak = (
+            "n/a"
+            if self.peak_cps is None
+            else f"{self.peak_cps:.1f} chars/s at line {self.peak_line}"
+        )
+        return f"Coverage {self.coverage_ms} ms, peak {peak}, longest line {self.longest_line_chars} chars"
+
+
+def track_stats(cues: list[Cue]) -> TrackStats:
+    """Measure the union of cue intervals, including any time beyond the cut."""
+    coverage = last_end = longest = 0
+    peak = peak_line = None
+    for cue in sorted(cues, key=lambda c: c.start):
+        duration = cue.end - cue.start
+        if duration <= 0:
+            continue
+        coverage += max(0, cue.end - max(last_end, cue.start))
+        last_end = max(last_end, cue.end)
+        longest = max(longest, max(map(len, cue.text), default=0))
+        speed = len(" ".join(cue.text)) * 1000 / duration
+        if peak is None or speed > peak:
+            peak, peak_line = speed, cue.line
+    return TrackStats(coverage, None if peak is None else round(peak, 1), peak_line, longest)
+
+
 def positive(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -308,6 +341,9 @@ def main(argv: list[str] | None = None) -> int:
         default=0,
         help="minimum gap between cues in ms",
     )
+    parser.add_argument(
+        "--stats", action="store_true", help="show coverage, peak reading speed and longest line"
+    )
     parser.add_argument("--json", action="store_true", help="print a machine-readable report")
     parser.add_argument(
         "--duration",
@@ -356,8 +392,11 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         status = max(status, int(bool(findings)))
+        stats = track_stats(cues) if options.stats else None
         if options.json:
             report = {"cues": len(cues), "findings": [asdict(item) for item in findings]}
+            if stats is not None:
+                report["stats"] = asdict(stats)
             reports.append({"input": index, **report} if batch else report)
         else:
             for item in findings:
@@ -366,6 +405,9 @@ def main(argv: list[str] | None = None) -> int:
             issue_label = "finding" if len(findings) == 1 else "findings"
             prefix = f"{path}: " if batch else ""
             print(f"{prefix}{len(cues)} {cue_label} checked, {len(findings)} {issue_label}")
+
+            if stats is not None:
+                print(f"{prefix}{stats.summary()}")
 
     if reports:
         print(json.dumps({"files": reports} if batch else reports[0]))
