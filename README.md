@@ -1,6 +1,6 @@
 # subcek
 
-Catch overlapping subtitles and rushed lines before you export a video. One Python file, no dependencies. Your subtitles stay on your computer.
+Check SRT and WebVTT files for overlapping subtitles and rushed lines before you export a video. One Python file, no dependencies. Your subtitles stay on your computer.
 
 [Petunjuk Bahasa Indonesia](README.id.md) · [Example with issues](examples/bandung.srt) · [Retimed example](examples/ready.srt)
 
@@ -55,7 +55,7 @@ The defaults are 20 characters per second and 42 characters per line. Adjust bot
 | `ORDER`, `DURATION` | Start times go backwards, or a cue has no positive duration. |
 | `EMPTY`, `INDEX`, `TIME`, `GAP`, `TEXT` | Empty input, missing number, invalid timing, missing separator or empty cue. |
 
-Use UTF-8 SubRip with numeric indices, comma milliseconds and a blank line between cues. An initial BOM and Windows line endings are fine. Extra timestamp positioning fields are outside this format. After a damaged block, checks resume at the next recognizable cue. A missing number still raises `INDEX`, but the checker uses the cue’s position as a temporary number so you can see timing problems in the same run.
+For SubRip, use UTF-8 with numeric indices, comma milliseconds and a blank line between cues. An initial BOM and Windows line endings are fine. Extra timestamp positioning fields are outside this format. After a damaged block, checks resume at the next recognizable cue. A missing number still raises `INDEX`, but the checker uses the cue’s position as a temporary number so you can see timing problems in the same run.
 
 The checker counts Unicode code points, ignores basic formatting tags (`b`, `i`, `u`, `s`, `font`) and joins lines with a space for reading speed. It does not measure pixel width. An overlap points to one earlier cue with the furthest end time. Simultaneous speakers can overlap intentionally.
 
@@ -75,6 +75,12 @@ examples/ready.srt:11  CLIPPED  Ends 200 ms past the video.
 Enter the exported duration in seconds or as a timecode like `00:00:06,800`. Both forms accept a decimal point or comma and up to six fractional digits. The minimum duration is 1 ms. A cue may end exactly at the cut. A cue that starts there has no time to appear and gets `OUTSIDE`.
 
 This check is optional. Reading speed still uses the original cue duration. No video file is needed.
+
+## Check a WebVTT export
+
+Run `python subcek.py examples/station.vtt` on a UTF-8 file starting with `WEBVTT`. Use a blank line after the header and between cues. Times use a decimal point, as in `00:01.250 --> 00:03.000`. Hours are optional.
+
+Cue identifiers and positioning settings are optional. Reports use cue order and source line numbers. The checker skips `NOTE`, `STYLE` and `REGION` blocks and strips common cue tags before counting characters. It doesn't validate styling or placement.
 
 ## Use in a script
 

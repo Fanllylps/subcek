@@ -1,6 +1,6 @@
 # subcek
 
-Cek subtitle SRT sebelum video diunggah. Kamu bisa menemukan teks yang terlalu cepat hilang, baris yang terlalu panjang, dan dua subtitle yang muncul bersamaan. File asli tetap utuh dan tidak diunggah.
+Cek subtitle SRT dan WebVTT sebelum video diunggah. Kamu bisa menemukan teks yang terlalu cepat hilang, baris yang terlalu panjang, dan dua subtitle yang muncul bersamaan. File asli tetap utuh dan tidak diunggah.
 
 ## Coba pakai contoh Bandung
 
@@ -48,6 +48,12 @@ python subcek.py examples/ready.srt --duration 00:00:06,800
 Hasil `CLIPPED` di baris 11 berarti 200 milidetik terakhir terpotong. Kalau subtitle baru mulai tepat saat video selesai atau sesudahnya, hasilnya `OUTSIDE`. Subtitle yang selesai tepat di akhir video tetap lolos.
 
 Kamu juga bisa menulis `--duration 6.8` atau `--duration 6,8`. Masukkan durasi hasil ekspor, minimal 1 milidetik dan maksimal enam angka desimal. Alat ini hanya membaca SRT. Kecepatan baca tetap dihitung dari waktu asli di subtitle.
+
+## Cek hasil ekspor WebVTT
+
+Jalankan `python subcek.py examples/station.vtt`. Simpan file dalam UTF-8 dan awali dengan `WEBVTT`. Sisipkan baris kosong setelah judul dan di antara blok subtitle. Waktu memakai titik, misalnya `00:01.250 --> 00:03.000`. Bagian jam boleh dihilangkan.
+
+Label dan posisi tiap blok boleh dikosongkan. Laporan memakai urutan subtitle dan nomor baris. Pemeriksa melewati blok `NOTE`, `STYLE`, dan `REGION` serta mengabaikan tag umum saat menghitung karakter. Gaya dan posisi teks di layar tidak diperiksa.
 
 ## Laporan
 
