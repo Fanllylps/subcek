@@ -234,7 +234,7 @@ def positive(value: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path, help="UTF-8 .srt or .vtt file")
+    parser.add_argument("files", nargs="+", type=Path, metavar="file", help="SRT or WebVTT files")
     parser.add_argument("--max-cps", type=positive, default=20, help="characters per second (20)")
     parser.add_argument("--max-width", type=positive, default=42, help="characters per line (42)")
     parser.add_argument("--json", action="store_true", help="print a machine-readable report")
@@ -244,28 +244,50 @@ def main(argv: list[str] | None = None) -> int:
         metavar="TIME",
         help="video length in seconds (6.8) or HH:MM:SS,mmm (00:00:06,800)",
     )
-    options = parser.parse_args(argv)
-    try:
-        if not options.file.is_file():
-            raise OSError(f"Not a regular file: {options.file}")
-        source = options.file.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeError) as exc:
-        print(f"subcek: {exc}", file=sys.stderr)
-        return 2
+    options = parser.parse_intermixed_args(argv)
+    batch = len(options.files) > 1
+    reports = []
+    status = 0
+    for index, path in enumerate(options.files, 1):
+        try:
+            cues, findings = check_file(path, options)
+        except (OSError, UnicodeError) as exc:
+            status = 2
+            if options.json and batch:
+                reason = "encoding" if isinstance(exc, UnicodeError) else "read"
+                reports.append({"input": index, "error": reason})
+            else:
+                prefix = f"{path}: " if batch and isinstance(exc, UnicodeError) else ""
+                print(f"subcek: {prefix}{exc}", file=sys.stderr)
+            continue
+
+        status = max(status, int(bool(findings)))
+        if options.json:
+            report = {"cues": len(cues), "findings": [asdict(item) for item in findings]}
+            reports.append({"input": index, **report} if batch else report)
+        else:
+            for item in findings:
+                print(f"{path}:{item.line}  {item.code}  {item.message}")
+            cue_label = "cue" if len(cues) == 1 else "cues"
+            issue_label = "finding" if len(findings) == 1 else "findings"
+            prefix = f"{path}: " if batch else ""
+            print(f"{prefix}{len(cues)} {cue_label} checked, {len(findings)} {issue_label}")
+
+    if reports:
+        print(json.dumps({"files": reports} if batch else reports[0]))
+    return status
+
+
+def check_file(path: Path, options: argparse.Namespace) -> tuple[list[Cue], list[Finding]]:
+    if not path.is_file():
+        raise OSError(f"Not a regular file: {path}")
+    source = path.read_text(encoding="utf-8-sig")
     cues, findings = parse(source)
     findings.extend(
         inspect(cues, options.max_cps, options.max_width, duration_us=options.duration)
     )
     findings.sort(key=lambda item: item.line)
-    if options.json:
-        print(json.dumps({"cues": len(cues), "findings": [asdict(item) for item in findings]}))
-    else:
-        for item in findings:
-            print(f"{options.file}:{item.line}  {item.code}  {item.message}")
-        cue_label = "cue" if len(cues) == 1 else "cues"
-        issue_label = "finding" if len(findings) == 1 else "findings"
-        print(f"{len(cues)} {cue_label} checked, {len(findings)} {issue_label}")
-    return int(bool(findings))
+    return cues, findings
 
 
 if __name__ == "__main__":
