@@ -55,6 +55,16 @@ Jalankan `python subcek.py examples/station.vtt`. Simpan file dalam UTF-8 dan aw
 
 Label dan posisi tiap blok boleh dikosongkan. Laporan memakai urutan subtitle dan nomor baris. Pemeriksa melewati blok `NOTE`, `STYLE`, dan `REGION` serta mengabaikan tag umum saat menghitung karakter. Gaya dan posisi teks di layar tidak diperiksa.
 
+## Periksa beberapa file sekaligus
+
+```sh
+python subcek.py examples/ready.srt examples/bandung.srt --json
+```
+
+Batas yang kamu pilih berlaku untuk semua file. Daftar `files` di laporan JSON mengikuti urutan perintah. Nomor `input` dimulai dari 1, jadi kamu bisa mencocokkan hasilnya tanpa menampilkan nama file.
+
+Kalau satu file gagal dibaca, kolom `error` berisi `read` atau `encoding`. Folder juga dihitung sebagai kesalahan. File lain tetap diperiksa dan kode keluar menjadi 2.
+
 ## Laporan
 
 Tambahkan `--json` untuk laporan tanpa isi subtitle atau nama file. Pesan kesalahan saat membuka file bisa menyertakan lokasinya. Kode keluar 0 berarti tidak ada temuan, 1 berarti ada yang perlu diperiksa, dan 2 berarti ada masalah pada perintah atau file.

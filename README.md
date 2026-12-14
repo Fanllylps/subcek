@@ -82,6 +82,16 @@ Run `python subcek.py examples/station.vtt` on a UTF-8 file starting with `WEBVT
 
 Cue identifiers and positioning settings are optional. Reports use cue order and source line numbers. The checker skips `NOTE`, `STYLE` and `REGION` blocks and strips common cue tags before counting characters. It doesn't validate styling or placement.
 
+## Check several files
+
+Pass the files in the order you want to review them. The same limits apply to every file. The checker skips directories and reports them as input errors.
+
+```sh
+python subcek.py examples/ready.srt examples/bandung.srt --json
+```
+
+With multiple files, `--json` returns a `files` array. Each entry has an `input` number starting at 1, so you can match results to files without including paths in the report. Unreadable files get `"error": "read"` or `"error": "encoding"`. The remaining files are still checked. Any input error gives exit code 2, even if another file has findings.
+
 ## Use in a script
 
 Exit code **0** means no findings, **1** means review the report, and **2** means a usage or input error. With `--json`, standard output contains a cue count and findings with line numbers, codes and messages. It omits filenames and caption text. Error messages go to standard error and may include the path.
