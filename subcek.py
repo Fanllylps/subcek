@@ -1,0 +1,161 @@
+"""Check SubRip timing and readability without modifying the input."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+INDEX = re.compile(r"[0-9]{1,9}")
+CLOCK = r"[0-9]{2,9}:[0-5][0-9]:[0-5][0-9],[0-9]{3}"
+TIMING = re.compile(rf"({CLOCK})[ \t]*-->[ \t]*({CLOCK})")
+TAG = re.compile(r"</?(?:b|i|u|s|font)(?:\s[^<>]*)?>", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Cue:
+    number: int
+    line: int
+    start: int
+    end: int
+    text: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Finding:
+    line: int
+    code: str
+    message: str
+
+
+def milliseconds(clock: str) -> int:
+    hours, minutes, seconds, ms = map(int, re.split("[:,]", clock))
+    return ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms
+
+
+def parse(source: str) -> tuple[list[Cue], list[Finding]]:
+    cues: list[Cue] = []
+    findings: list[Finding] = []
+    lines = source.removeprefix("\ufeff").splitlines()
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip():
+            i += 1
+            continue
+        if not INDEX.fullmatch(lines[i].strip()):
+            findings.append(Finding(i + 1, "INDEX", "Expected a numeric cue index."))
+            while i < len(lines) and lines[i].strip():
+                i += 1
+            continue
+        number = int(lines[i])
+        i += 1
+        match = TIMING.fullmatch(lines[i].strip()) if i < len(lines) else None
+        if not match:
+            findings.append(Finding(i + 1, "TIME", "Expected HH:MM:SS,mmm --> HH:MM:SS,mmm."))
+            while i < len(lines) and lines[i].strip():
+                i += 1
+            continue
+        start, end = map(milliseconds, match.groups())
+        i += 1
+        first = i
+        while i < len(lines) and lines[i].strip():
+            if (
+                i + 1 < len(lines)
+                and INDEX.fullmatch(lines[i].strip())
+                and TIMING.fullmatch(lines[i + 1].strip())
+            ):
+                findings.append(Finding(i + 1, "GAP", "Insert a blank line before this cue."))
+                break
+            if TIMING.fullmatch(lines[i].strip()):
+                findings.append(Finding(i + 1, "INDEX", "Timing line without a cue index."))
+            i += 1
+        text = tuple(TAG.sub("", s).strip() for s in lines[first:i])
+        cues.append(Cue(number, first, start, end, text))
+    if not cues and not findings:
+        findings.append(Finding(1, "EMPTY", "File contains no subtitles."))
+    return cues, findings
+
+
+def inspect(cues: list[Cue], max_cps: int, max_width: int) -> list[Finding]:
+    findings = []
+    for index, cue in enumerate(cues):
+        if index and cue.start < cues[index - 1].start:
+            findings.append(Finding(cue.line, "ORDER", "Start time precedes the previous cue."))
+        if not any(cue.text):
+            findings.append(Finding(cue.line, "TEXT", "Cue has no visible text."))
+        for offset, line in enumerate(cue.text, 1):
+            if len(line) > max_width:
+                findings.append(
+                    Finding(
+                        cue.line + offset, "WIDTH", f"{len(line)} characters (limit {max_width})."
+                    )
+                )
+        duration = cue.end - cue.start
+        if duration <= 0:
+            findings.append(Finding(cue.line, "DURATION", "End must be later than start."))
+            continue
+        count = len(" ".join(cue.text))
+        if count * 1000 > max_cps * duration:
+            findings.append(
+                Finding(
+                    cue.line, "SPEED", f"{count * 1000 / duration:.1f} chars/s (limit {max_cps})."
+                )
+            )
+
+    # Keep the furthest end, since a long cue can contain several shorter cues.
+    active = None
+    for cue in sorted(cues, key=lambda c: c.start):
+        if cue.end <= cue.start:
+            continue
+        if active and cue.start < active.end:
+            overlap = min(active.end, cue.end) - cue.start
+            findings.append(
+                Finding(
+                    cue.line,
+                    "OVERLAP",
+                    f"{overlap} ms with cue {active.number} (line {active.line}).",
+                )
+            )
+        if not active or cue.end > active.end:
+            active = cue
+    return findings
+
+
+def positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be positive")
+    return number
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path, help="UTF-8 .srt file")
+    parser.add_argument("--max-cps", type=positive, default=20, help="characters per second (20)")
+    parser.add_argument("--max-width", type=positive, default=42, help="characters per line (42)")
+    parser.add_argument("--json", action="store_true", help="print a machine-readable report")
+    options = parser.parse_args(argv)
+    try:
+        if not options.file.is_file():
+            raise OSError(f"Not a regular file: {options.file}")
+        source = options.file.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        print(f"subcek: {exc}", file=sys.stderr)
+        return 2
+    cues, findings = parse(source)
+    findings.extend(inspect(cues, options.max_cps, options.max_width))
+    findings.sort(key=lambda item: item.line)
+    if options.json:
+        print(json.dumps({"cues": len(cues), "findings": [asdict(item) for item in findings]}))
+    else:
+        for item in findings:
+            print(f"{options.file}:{item.line}  {item.code}  {item.message}")
+        print(f"{len(cues)} cues checked, {len(findings)} findings")
+    return int(bool(findings))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
