@@ -82,6 +82,8 @@ Run `python subcek.py examples/station.vtt` on a UTF-8 file starting with `WEBVT
 
 Cue identifiers and positioning settings are optional. Reports use cue order and source line numbers. The checker skips `NOTE`, `STYLE` and `REGION` blocks and strips common cue tags before counting characters. It doesn't validate styling or placement.
 
+After a broken WebVTT timestamp, checks resume at the next complete timing line even if the blank separator is missing.
+
 ## Check several files
 
 Pass the files in the order you want to review them. The same limits apply to every file. The checker skips directories and reports them as input errors.

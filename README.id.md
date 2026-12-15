@@ -55,6 +55,8 @@ Jalankan `python subcek.py examples/station.vtt`. Simpan file dalam UTF-8 dan aw
 
 Label dan posisi tiap blok boleh dikosongkan. Laporan memakai urutan subtitle dan nomor baris. Pemeriksa melewati blok `NOTE`, `STYLE`, dan `REGION` serta mengabaikan tag umum saat menghitung karakter. Gaya dan posisi teks di layar tidak diperiksa.
 
+Kalau baris waktu WebVTT rusak dan pemisah antarblok hilang, pemeriksaan lanjut dari baris waktu lengkap berikutnya.
+
 ## Periksa beberapa file sekaligus
 
 ```sh

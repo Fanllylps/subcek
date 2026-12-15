@@ -77,7 +77,11 @@ def parse_vtt(source: str) -> tuple[list[Cue], list[Finding]]:
             findings.append(
                 Finding(i + 1, "TIME", "Expected WebVTT timing with dot milliseconds.")
             )
+            i += 1
             while i < len(lines) and lines[i].strip():
+                if VTT_TIMING.fullmatch(lines[i].strip()):
+                    findings.append(Finding(i + 1, "GAP", "Insert a blank line before this cue."))
+                    break
                 i += 1
             continue
         start, end = map(vtt_ms, match.groups())
