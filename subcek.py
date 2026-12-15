@@ -311,7 +311,9 @@ def load_reference(path: Path) -> list[Cue]:
     return cues
 
 
-def compare_timing(cues: list[Cue], reference: list[Cue], tolerance_ms: int = 0) -> list[Finding]:
+def compare_timing(
+    cues: list[Cue], reference: list[Cue], tolerance_ms: int = 0, *, summarize: bool = False
+) -> list[Finding]:
     # A missing cue shifts every subsequent pair. Resolve that before comparing times.
     if len(cues) != len(reference):
         return [
@@ -319,6 +321,19 @@ def compare_timing(cues: list[Cue], reference: list[Cue], tolerance_ms: int = 0)
                 1, "COUNT", f"Cue count differs ({len(cues)} here, {len(reference)} in reference)."
             )
         ]
+    if summarize and len(cues) > 1:
+        shift = cues[0].start - reference[0].start
+        if abs(shift) > tolerance_ms and all(
+            cue.start - ref.start == cue.end - ref.end == shift
+            for cue, ref in zip(cues, reference)
+        ):
+            timing, correction = ("late", "earlier") if shift > 0 else ("early", "later")
+            message = (
+                f"All {len(cues)} cues are {abs(shift)} ms {timing}. "
+                f"Shift {abs(shift)} ms {correction} to match the reference."
+            )
+            return [Finding(cues[0].line, "OFFSET", message)]
+
     findings = []
     for cue, original in zip(cues, reference):
         start = cue.start - original.start
@@ -447,7 +462,9 @@ def check_file(
     source = read_source(path)
     cues, findings = parse(source)
     if reference is not None and not findings:
-        findings.extend(compare_timing(cues, reference, options.tolerance_ms or 0))
+        findings.extend(
+            compare_timing(cues, reference, options.tolerance_ms or 0, summarize=not options.json)
+        )
     findings.extend(
         inspect(
             cues,
