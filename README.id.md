@@ -85,6 +85,8 @@ Urutan blok menentukan pasangan subtitle. Nomor dan teks boleh berbeda. Tanpa to
 
 Kalau jumlah blok berbeda, `COUNT` menampilkan kedua jumlah itu. Perbandingan waktu dilewati, tetapi pemeriksaan lain tetap berjalan pada terjemahan. Jika format waktu acuan rusak, kode keluarnya 2.
 
+Kalau semua waktu mulai dan selesai terlambat tepat 250 ms, laporan teks menampilkan satu OFFSET dan menyarankan agar seluruh subtitle dimajukan 250 ms. Ini berlaku untuk minimal dua blok dengan selisih di luar toleransi. Jika pergeserannya berbeda meski hanya 1 ms, laporan tetap menampilkan SYNC per blok. JSON selalu merinci hasil per blok. File asli tetap utuh.
+
 ## Atur batas durasi, jeda, dan baris
 
     python subcek.py examples/ready.srt --min-duration-ms 800 --min-gap-ms 80 --max-lines 2

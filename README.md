@@ -112,6 +112,8 @@ This pairs cues in file order and ignores differences in numbering and wording. 
 
 If a cue was split or merged, `COUNT` reports the different totals and skips the timing comparison. Other checks still run on the translation. A malformed reference timeline exits with code 2.
 
+If every start and end is exactly 250 ms late, the text report shows one OFFSET and suggests moving the track 250 ms earlier. This requires at least two cues and a shift outside your tolerance. Even a 1 ms difference between shifts keeps individual SYNC findings. JSON always keeps the per-cue results. No files are changed.
+
 ## Apply caption limits
 
     python subcek.py examples/ready.srt --min-duration-ms 800 --min-gap-ms 80 --max-lines 2
