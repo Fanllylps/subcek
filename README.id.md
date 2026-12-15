@@ -91,6 +91,8 @@ Kalau jumlah blok berbeda, `COUNT` menampilkan kedua jumlah itu. Perbandingan wa
 
 Perintah ini menandai subtitle yang tampil kurang dari 800 ms (SHORT), jeda di bawah 80 ms (PAUSE), dan blok berisi lebih dari dua baris (LINES). Blok kedua pada contoh mendapat PAUSE karena langsung muncul saat blok pertama berakhir. Jika dua blok bertumpuk, pemeriksaan jeda hanya melaporkan OVERLAP. Ketiga batas ini opsional dan bisa dipakai terpisah.
 
+Baris yang hanya berisi tag format dilewati saat menghitung jumlah baris dan kecepatan baca. Peringatan lebar teks tetap memakai nomor baris pada file asli.
+
 ## Cari subtitle yang paling cepat dibaca
 
     $ python subcek.py examples/ready.srt --stats
