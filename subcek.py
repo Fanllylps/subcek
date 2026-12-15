@@ -25,6 +25,11 @@ class Cue:
     end: int
     text: tuple[str, ...]
 
+    @property
+    def visible_lines(self) -> tuple[str, ...]:
+        # Retain empty entries in text so WIDTH can point to the original source line.
+        return tuple(line for line in self.text if line)
+
 
 @dataclass(frozen=True)
 class Finding:
@@ -189,11 +194,12 @@ def inspect(
     for index, cue in enumerate(cues):
         if index and cue.start < cues[index - 1].start:
             findings.append(Finding(cue.line, "ORDER", "Start time precedes the previous cue."))
-        if not any(cue.text):
+        visible = cue.visible_lines
+        if not visible:
             findings.append(Finding(cue.line, "TEXT", "Cue has no visible text."))
-        if max_lines is not None and len(cue.text) > max_lines:
+        if max_lines is not None and len(visible) > max_lines:
             findings.append(
-                Finding(cue.line, "LINES", f"{len(cue.text)} lines (limit {max_lines}).")
+                Finding(cue.line, "LINES", f"{len(visible)} lines (limit {max_lines}).")
             )
         for offset, line in enumerate(cue.text, 1):
             if len(line) > max_width:
@@ -220,7 +226,7 @@ def inspect(
                 whole, fraction = divmod(overrun, 1000)
                 ms = f"{whole}.{fraction:03d}".rstrip("0").rstrip(".")
                 findings.append(Finding(cue.line, "CLIPPED", f"Ends {ms} ms past the video."))
-        count = len(" ".join(cue.text))
+        count = len(" ".join(visible))
         if count * 1000 > max_cps * duration:
             findings.append(
                 Finding(
@@ -279,7 +285,7 @@ def track_stats(cues: list[Cue]) -> TrackStats:
         coverage += max(0, cue.end - max(last_end, cue.start))
         last_end = max(last_end, cue.end)
         longest = max(longest, max(map(len, cue.text), default=0))
-        speed = len(" ".join(cue.text)) * 1000 / duration
+        speed = len(" ".join(cue.visible_lines)) * 1000 / duration
         if peak is None or speed > peak:
             peak, peak_line = speed, cue.line
     return TrackStats(coverage, None if peak is None else round(peak, 1), peak_line, longest)

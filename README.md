@@ -118,6 +118,8 @@ If a cue was split or merged, `COUNT` reports the different totals and skips the
 
 These example limits flag cues shown for less than 800 ms (SHORT), pauses under 80 ms (PAUSE) and cues with more than two lines (LINES). The first two cues in the example touch, so the second gets a PAUSE finding. Overlaps still get OVERLAP alone for the gap check. Each option is independent and off by default.
 
+Lines containing only formatting tags do not count toward the line limit or reading speed. Width warnings still point to the original file line.
+
 ## Find the fastest cue
 
     $ python subcek.py examples/ready.srt --stats
