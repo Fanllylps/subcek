@@ -79,3 +79,27 @@ class TestWebVTT(unittest.TestCase):
         cues, problems = subcek.parse("WEBVTT\n\n00:00.000 --> 00:02.000\n<v Sri></v>")
         self.assertFalse(problems)
         self.assertEqual([f.code for f in subcek.inspect(cues, 12, 32)], ["TEXT"])
+
+    def test_recover_after_broken_timestamp_without_separator(self):
+        for prefix in ("", "station\n", "station\nbad timing\n"):
+            with self.subTest(prefix=prefix):
+                lines = "WEBVTT\n\n" + prefix + "00:00.000 --> bad\nUnusable\n"
+                source = lines + "next\n00:03.000 --> 00:05.000 align:start\nValid"
+                cues, problems = subcek.parse(source)
+                self.assertEqual([f.code for f in problems], ["TIME", "GAP"])
+                self.assertEqual(problems[-1].line, len(lines.splitlines()) + 2)
+                self.assertEqual(cues, [subcek.Cue(1, problems[-1].line, 3000, 5000, ("Valid",))])
+                issues = subcek.inspect(cues, 20, 42, duration_us=4_000_000)
+                self.assertEqual([f.code for f in issues], ["CLIPPED"])
+
+    def test_broken_timestamp_immediately_before_next_timing(self):
+        source = "WEBVTT\n\n00:00,000 --> 00:01,000\n00:01.000 --> 00:03.000\nGood"
+        cues, problems = subcek.parse(source)
+        self.assertEqual([(f.code, f.line) for f in problems], [("TIME", 3), ("GAP", 4)])
+        self.assertEqual(cues[0].text, ("Good",))
+
+    def test_recovery_ignores_timing_fragments_in_prose(self):
+        source = "WEBVTT\n\nbad --> time\ntry 00:00.000 --> 00:01.000\nno timing"
+        cues, problems = subcek.parse(source)
+        self.assertFalse(cues)
+        self.assertEqual([f.code for f in problems], ["TIME"])
